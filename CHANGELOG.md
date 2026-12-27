@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.13
+
+- Fixes the photo resolver when the media object has no visible linked individuals.
+- Normalises the person collection to zero-based keys and safely handles an absent first person.
+- Retains explicit visible-record privacy filtering.
+
 ## 0.1.0-alpha.12
 
 - Adds **Relationships in a photo** using the people explicitly linked to a webtrees media object.

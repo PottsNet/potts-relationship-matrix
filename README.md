@@ -1,5 +1,7 @@
 # Potts Relationship Matrix
 
+**Development prerelease 0.1.0-alpha.13:** fixes the empty/hidden photo-linked person selection case. This is an alpha for testing, not a general stable release.
+
 Potts Relationship Matrix is a custom module for webtrees 2.2.x that explores multiple relationships between a selected group of people.
 
 The project is inspired by GeneWeb's Relation Matrix, but is implemented natively for webtrees and uses webtrees records, privacy rules and relationship naming.
