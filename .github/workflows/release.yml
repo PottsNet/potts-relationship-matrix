@@ -7,6 +7,7 @@ on:
       - '.github/workflows/release.yml'
       - 'tests/**'
       - 'module.php'
+      - 'composer.json'
   push:
     branches: [main]
     paths:
@@ -38,14 +39,20 @@ jobs:
         run: |
           set -euo pipefail
           while IFS= read -r -d '' file; do php -l "$file"; done < <(find . -type f \( -name '*.php' -o -name '*.phtml' \) -print0)
-      - name: Load against official webtrees 2.2.7
+      - name: Load and test against official webtrees 2.2.7 and 2.2.8
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --show-error --silent --location --retry 3 https://github.com/fisharebest/webtrees/releases/download/2.2.7/webtrees-2.2.7.zip -o "$RUNNER_TEMP/webtrees.zip"
-          unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
-          php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface || !$module instanceof \Fisharebest\Webtrees\Module\ModuleChartInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees 2.2.7 loaded module " . $expected . PHP_EOL;'
-          php tests/release-regression.php
+          for test_version in 2.2.7 2.2.8; do
+            (
+              export RUNNER_TEMP="$RUNNER_TEMP/webtrees-$test_version"
+              mkdir -p "$RUNNER_TEMP"
+              curl --fail --show-error --silent --location --retry 3 https://github.com/fisharebest/webtrees/releases/download/${test_version}/webtrees-${test_version}.zip -o "$RUNNER_TEMP/webtrees.zip"
+              unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
+              php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface || !$module instanceof \Fisharebest\Webtrees\Module\ModuleChartInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees loaded module " . $expected . PHP_EOL;'
+              php tests/release-regression.php
+            )
+          done
       - name: Build and validate installation ZIP
         id: build
         shell: bash
@@ -63,7 +70,7 @@ jobs:
           php -r 'if (is_file("latest-version.txt") && version_compare($argv[1], trim(file_get_contents("latest-version.txt")), "<")) { throw new RuntimeException("Refusing version downgrade"); }' "$version"
           grep -F "$version" RELEASE_NOTES.md
           mkdir -p dist/potts-relationship-matrix
-          cp module.php README.md CHANGELOG.md RELEASE_NOTES.md LICENSE dist/potts-relationship-matrix/
+          cp module.php composer.json README.md CHANGELOG.md RELEASE_NOTES.md LICENSE dist/potts-relationship-matrix/
           cp -R src resources dist/potts-relationship-matrix/
           printf '%s\n' "$version" > dist/potts-relationship-matrix/latest-version.txt
           archive="potts-relationship-matrix-$version.zip"
@@ -71,15 +78,17 @@ jobs:
           find dist/potts-relationship-matrix -exec touch -t 200001010000 {} +
           (cd dist && TZ=UTC zip -Xqr "$archive" potts-relationship-matrix && sha256sum "$archive" > "$archive.sha256")
           python3 - "$version" "$archive" <<'PY'
-          import sys, zipfile
+          import json, sys, zipfile
           version, archive = sys.argv[1:]
           root = 'potts-relationship-matrix/'
-          expected = {root + name for name in ('module.php', 'README.md', 'CHANGELOG.md', 'RELEASE_NOTES.md', 'LICENSE', 'latest-version.txt', 'resources/views/page.phtml', 'src/ConnectedRelationshipsEnhancement.php', 'src/ConnectedTopDownEnhancement.php', 'src/MultiPersonTopDownEnhancement.php', 'src/PhotoRelationshipsEnhancement.php', 'src/RelationshipMatrixCore.php', 'src/RelationshipMatrixSupport.php')}
+          expected = {root + name for name in ('module.php', 'composer.json', 'README.md', 'CHANGELOG.md', 'RELEASE_NOTES.md', 'LICENSE', 'latest-version.txt', 'resources/views/page.phtml', 'src/ConnectedRelationshipsEnhancement.php', 'src/ConnectedTopDownEnhancement.php', 'src/MultiPersonTopDownEnhancement.php', 'src/PhotoRelationshipsEnhancement.php', 'src/RelationshipMatrixCore.php', 'src/RelationshipMatrixSupport.php')}
           with zipfile.ZipFile('dist/' + archive) as z:
               assert z.testzip() is None
               assert {n for n in z.namelist() if not n.endswith('/')} == expected
               assert z.read(root + 'latest-version.txt').decode().strip() == version
               assert z.read(root + 'module.php') == open('module.php', 'rb').read()
+              assert z.read(root + 'composer.json') == open('composer.json', 'rb').read()
+              assert json.loads(z.read(root + 'composer.json'))['type'] == 'webtrees-module'
           PY
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
