@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0
+
+- First regular release, tested on webtrees 2.2.7 and 2.2.8.
+- Conservatively suppress historical events and media links with nested restrictions below full access.
+- Extend browser checks to members and editors, shared-ancestry graphs and historical event associations.
+- Gate public releases on real webtrees browser tests and package a single installation ZIP with its SHA-256 in the release notes.
+
 ## 0.1.0-alpha.14
 
 - Apply the viewer's actual access level to identity facts and both sides of a family link in blood and connected relationship calculations.

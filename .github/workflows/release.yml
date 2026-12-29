@@ -103,8 +103,12 @@ jobs:
             dist/*.zip.sha256
           if-no-files-found: error
 
+  browser:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/matrix-browser.yml
+
   publish:
-    needs: verify-and-build
+    needs: [verify-and-build, browser]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -133,14 +137,16 @@ jobs:
             else
               flags+=(--latest)
             fi
-            gh release create "$tag" "dist/$ARCHIVE" "dist/$ARCHIVE.sha256" --target "$GITHUB_SHA" --title "Potts Relationship Matrix $VERSION" --notes-file RELEASE_NOTES.md "${flags[@]}"
+            cp RELEASE_NOTES.md release-notes-publish.md
+            printf '\nSHA-256 of the installation ZIP: `%s`\n' "$(awk '{print $1}' "dist/$ARCHIVE.sha256")" >> release-notes-publish.md
+            gh release create "$tag" "dist/$ARCHIVE" --target "$GITHUB_SHA" --title "Potts Relationship Matrix $VERSION" --notes-file release-notes-publish.md "${flags[@]}"
           fi
-          gh release view "$tag" --json isDraft,isPrerelease,tagName,assets | jq -e --arg tag "$tag" --arg archive "$ARCHIVE" --argjson prerelease "$PRERELEASE" '.tagName == $tag and .isDraft == false and .isPrerelease == $prerelease and ([.assets[].name] | sort) == ([$archive, ($archive + ".sha256")] | sort)'
+          gh release view "$tag" --json isDraft,isPrerelease,tagName,assets,body | jq -e --arg sha "$(awk '{print $1}' "dist/$ARCHIVE.sha256")" --arg tag "$tag" --arg archive "$ARCHIVE" --argjson prerelease "$PRERELEASE" '.tagName == $tag and .isDraft == false and .isPrerelease == $prerelease and ([.assets[].name] == [$archive]) and (.body | contains($sha))'
           mkdir -p verified
-          gh release download "$tag" --pattern "$ARCHIVE" --pattern "$ARCHIVE.sha256" --dir verified
+          gh release download "$tag" --pattern "$ARCHIVE" --dir verified
+          cp "dist/$ARCHIVE.sha256" verified/
           (cd verified && sha256sum -c "$ARCHIVE.sha256")
           cmp "dist/$ARCHIVE" "verified/$ARCHIVE"
-          cmp "dist/$ARCHIVE.sha256" "verified/$ARCHIVE.sha256"
       - name: Advance alpha or stable update feed only after publication
         shell: bash
         run: |

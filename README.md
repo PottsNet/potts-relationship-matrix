@@ -1,12 +1,12 @@
 # Potts Relationship Matrix
 
-**Development prerelease 0.1.0-alpha.14:** strengthens viewer-specific relationship, identity and photo-link visibility. This is an alpha for testing, not a general stable release.
+**Version 0.1.0:** first regular release for webtrees 2.2, with viewer-specific relationship, identity, photo-link and historical-event privacy checks.
 
 Potts Relationship Matrix is a custom module for webtrees 2.2.x that explores multiple relationships between a selected group of people.
 
 The project is inspired by GeneWeb's Relation Matrix, but is implemented natively for webtrees and uses webtrees records, privacy rules and relationship naming.
 
-## Current alpha features
+## Features
 
 - Select up to eight visible individuals manually from a webtrees tree.
 - Build an N × N relationship matrix.
@@ -58,7 +58,7 @@ The graph is drawn top-down. Shared ancestor cards appear at the top, subsequent
 
 Relationship badges on selected people use **Person 1 as the reference**. This avoids trying to display every possible pairwise relationship on the graph. The matrix remains the place to inspect all pair-to-pair relationships.
 
-**More shared ancestors** can display additional shared ancestry groups within the current ancestor search limit. This is intended for exploring older common ancestry and pedigree-collapse situations and remains an alpha feature.
+**More shared ancestors** can display additional shared ancestry groups within the current ancestor search limit. This is intended for exploring older common ancestry and pedigree-collapse situations and remains subject to the search limits.
 
 ## Connected relationship graph
 
@@ -77,7 +77,7 @@ The graph uses:
 - relationship labels relative to **Person 1**; and
 - `via <person>` summary text where the first branch person helps explain how a selected person connects to Person 1.
 
-This means a Potts ancestry branch and a Madill ancestry branch can appear in the same graph and meet at a marriage/partnership without implying that a Madill descendant belongs to the Potts blood line.
+Two unrelated ancestral branches can appear in the same graph and meet at a marriage/partnership without implying that either branch shares blood ancestry with the other.
 
 ## Relationships in a photo
 
@@ -95,7 +95,7 @@ Photo mode then:
 
 This is useful for family-group photographs where siblings, cousins, spouses, in-laws or several family branches appear together. The connected graph can show how everyone in the photograph fits into the wider family without implying that every person shares the same ancestor.
 
-The current alpha analyses up to **16 visible linked individuals** in one media record as a safety limit while performance is tested on real trees.
+Photo mode analyses up to **16 visible linked individuals** in one media record as a safety limit while performance is tested on real trees.
 
 ## Historical event associations
 
@@ -111,16 +111,15 @@ For example, a marriage event could contain an association to a minister with a 
 
 This does **not** create or imply a blood or marriage relationship. Historical links are never inferred by matching names in notes or sources; they require an explicit GEDCOM association.
 
-For a Watson/Toomath-style example, the marriage event for James Watson and Matilda Jane Thompson would explicitly associate Rev Andrew Toomath. If Jason and Andrew are both present in the connected graph, the family branches can be shown normally while a dotted event-association link explains that Andrew officiated at the Watson/Thompson marriage.
 
 ## Requirements
 
-- webtrees 2.2.x
+- webtrees 2.2.x (automated tests on 2.2.7 and 2.2.8)
 - PHP 8.3 or later
 
 ## Installation
 
-This repository is currently an early alpha and should be tested carefully before general production use.
+Back up any existing installation before upgrading.
 
 1. Download the installation ZIP from the [GitHub Releases](https://github.com/PottsNet/potts-relationship-matrix/releases) page.
 2. Place the module folder in `modules_v4/potts-relationship-matrix` (or keep the existing folder name used by your installation).
@@ -129,23 +128,23 @@ This repository is currently an early alpha and should be tested carefully befor
 
 The chart can be opened directly from the Charts menu. If no individual XREF is supplied in the route, the module uses webtrees' significant/default individual for the current user and tree.
 
-Release ZIPs and SHA-256 checksums are provided. Automated browser tests exercise the main matrix, connected and photo workflows on official webtrees 2.2.7 and 2.2.8 installations.
+Each regular release provides a single installation ZIP, with its SHA-256 checksum in the release notes. Automated browser tests exercise the main matrix, connected and photo workflows on official webtrees 2.2.7 and 2.2.8 installations.
 
 ## Privacy
 
 The module applies the current visitor's access level to the selected individuals, media and relationship links. Both sides of a family relationship must have a visible GEDCOM pointer. Even when the tree allows private relationships to be displayed elsewhere, the matrix does not use restricted links. An individual with restricted name or sex facts is omitted from the matrix to avoid exposing those facts through native chart boxes, URLs or relationship labels; this can also omit an otherwise visible alternate name.
 
-Historical event links are shown only when the event itself can be shown, the associated person can be shown and that person is already present in the connected graph.
+Historical event links are shown only when the event itself can be shown, the associated person can be shown and that person is already present in the connected graph. Events and media associations containing nested privacy or confidential restriction notices are conservatively omitted for viewers below full access.
 
 Photo relationship mode uses webtrees' linked-record service and also requires a visible, non-deleted GEDCOM fact containing the explicit media link. A visible person may therefore be absent from a photo's relationship matrix if their association with that media is restricted.
 
-Because this is an alpha, privacy behaviour should be tested while signed out and with representative member accounts before production use.
+Review privacy behaviour on your own tree while signed out and using representative member accounts, especially after changing tree privacy preferences.
 
 ## Status
 
-Current development version: `0.1.0-alpha.14`.
+Current regular version: `0.1.0`.
 
-The shared-ancestry and connected graphs currently choose the closest visible route needed for the requested view. Historical event links currently depend on explicit GEDCOM event-association data. Photo mode is currently launched from within Potts Relationship Matrix; a direct action from media pages is planned after live-tree testing. More complex alternate-route selection, performance caching, relationship/kinship coefficients and release packaging remain planned follow-up work.
+The shared-ancestry and connected graphs currently choose the closest visible route needed for the requested view. Historical event links currently depend on explicit GEDCOM event-association data. Photo mode is currently launched from within Potts Relationship Matrix; a direct action from media pages is planned after live-tree testing. More complex alternate-route selection, performance caching, relationship/kinship coefficients remain planned follow-up work.
 
 ## Support
 

@@ -1,5 +1,12 @@
-# Potts Relationship Matrix 0.1.0-alpha.14
+# Potts Relationship Matrix 0.1.0
 
-Development prerelease with strengthened viewer-specific identity, family-link and media-association privacy checks. Both real webtrees 2.2.7 and 2.2.8 browser suites passed, including ordinary matrix/connected paths, empty and linked photo selection, and restricted-record and restricted-link cases for guests and authorised administrators.
+First regular release for webtrees 2.2.7 and 2.2.8 (PHP 8.3 or later).
 
-The module conservatively omits individuals with restricted name or sex facts and requires visible reciprocal family links. This may omit a visible alternate name or an incomplete family link. Please test on your own tree before general use; this remains an alpha rather than a stable release.
+- Compare multiple people using a relationship matrix, pair charts, shared-ancestry and connected-family graphs.
+- Explore the relationships of people explicitly linked to a media record.
+- Respect current viewer permissions for identities, reciprocal family links, media associations and historical events. Suppress events and media links containing nested privacy or confidential restrictions below full access.
+- Extend automated verification to guests, members, editors and administrators, including shared-ancestry graphs and historical associations.
+
+The module deliberately omits identities with restricted name or sex facts, incomplete or restricted family links and some nested restricted facts. This may omit otherwise visible information. Photo mode supports up to 16 visible linked people; manual selection supports eight. Back up existing installations and review privacy settings on your own tree.
+
+Install the single ZIP in `modules_v4/potts-relationship-matrix`, enable it in the control panel and open Charts > Potts Relationship Matrix.
