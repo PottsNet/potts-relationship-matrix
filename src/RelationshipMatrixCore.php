@@ -55,7 +55,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
     use ModuleCustomTrait;
     use ModuleChartTrait;
 
-    private const VERSION = '0.1.0-alpha.1';
+    private const VERSION = '0.1.0-alpha.14';
     private const MAX_PEOPLE = 8;
     private const MAX_ANCESTOR_GENERATIONS = 12;
     private const MAX_ANCESTOR_PATHS = 2000;
