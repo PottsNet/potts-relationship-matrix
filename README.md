@@ -133,11 +133,11 @@ Release ZIP packaging will be added after the alpha has been tested successfully
 
 ## Privacy
 
-The module is designed to respect webtrees privacy. Selected individuals and media must be visible to the current visitor and hidden individuals/families are not intentionally exposed through relationship output.
+The module applies the current visitor's access level to the selected individuals, media and relationship links. Both sides of a family relationship must have a visible GEDCOM pointer. Even when the tree allows private relationships to be displayed elsewhere, the matrix does not use restricted links. An individual with restricted name or sex facts is omitted from the matrix to avoid exposing those facts through native chart boxes, URLs or relationship labels; this can also omit an otherwise visible alternate name.
 
 Historical event links are shown only when the event itself can be shown, the associated person can be shown and that person is already present in the connected graph.
 
-Photo relationship mode uses webtrees' linked-record service, which filters linked people according to normal record access rules.
+Photo relationship mode uses webtrees' linked-record service and also requires a visible, non-deleted GEDCOM fact containing the explicit media link. A visible person may therefore be absent from a photo's relationship matrix if their association with that media is restricted.
 
 Because this is an alpha, privacy behaviour should be tested while signed out and with representative member accounts before production use.
 
