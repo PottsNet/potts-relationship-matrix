@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Family;
+use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
@@ -220,7 +222,7 @@ JS;
                 continue;
             }
 
-            foreach ($family->facts() as $fact) {
+            foreach ($family->facts([], false, Auth::accessLevel($tree), true) as $fact) {
                 if (!$fact->canShow()) {
                     continue;
                 }
@@ -238,7 +240,7 @@ JS;
                     }
 
                     $individual = Registry::individualFactory()->make($xref, $tree);
-                    if ($individual === null || !$individual->canShow()) {
+                    if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) {
                         continue;
                     }
 
