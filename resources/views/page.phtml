@@ -46,7 +46,7 @@ if (is_array($detail) && (int) ($detail['path_count'] ?? 0) > 0) {
             $node_id = 'I|' . $xref;
             $individual = Registry::individualFactory()->make($xref, $tree);
 
-            if (!$individual instanceof Individual || !$individual->canShow()) {
+            if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) {
                 continue;
             }
 
@@ -78,11 +78,11 @@ if (is_array($detail) && (int) ($detail['path_count'] ?? 0) > 0) {
             $family = Registry::familyFactory()->make($family_xref, $tree);
             if ($family instanceof Family && $family->canShow()) {
                 $spouse_xrefs = $family->spouses()
-                    ->filter(static fn (Individual $person): bool => $person->canShow())
+                    ->filter(static fn (Individual $person): bool => PottsRelationshipMatrixPrivacy::familyLink($person, $family, 'FAMS'))
                     ->map(static fn (Individual $person): string => $person->xref())
                     ->all();
                 $child_xrefs = $family->children()
-                    ->filter(static fn (Individual $person): bool => $person->canShow())
+                    ->filter(static fn (Individual $person): bool => PottsRelationshipMatrixPrivacy::familyLink($person, $family, 'FAMC'))
                     ->map(static fn (Individual $person): string => $person->xref())
                     ->all();
 
