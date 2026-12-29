@@ -88,7 +88,8 @@ try{
    const table=await gp.locator('.potts-rm-table').innerText();
    assert.match(table,/VisibleLinkParent/);
    assert.match(table,/No relationship found/i);
-   assert.doesNotMatch(table,/father|daughter|son/i);
+   assert.doesNotMatch(table,/\b(?:father|daughter|son)\b/i);
+   await gp.locator('#potts-rm-connected').getByText(/No visible family connection was found/).waitFor({state:'attached'});
   }
  }
  await openChart(gp,{p1:'I1',p2:'I9',scope:'all'});
@@ -111,7 +112,8 @@ try{
  for(const child of ['I7','I10']){
   for(const scope of ['blood','all']){
    await openChart(ap,{p1:child,p2:'I8',scope,connected:'1'});
-   assert.match(await ap.locator('.potts-rm-table').innerText(),/father|daughter|son|parent|child/i);
+   assert.match(await ap.locator('.potts-rm-table').innerText(),/\b(?:father|daughter|son|parent|child)\b/i);
+   await ap.locator('#potts-rm-connected .potts-rm-connected-chip').first().waitFor({state:'attached'});
    assert.doesNotMatch(await ap.locator('.potts-rm-table').innerText(),/No relationship found/i);
   }
  }
