@@ -16,15 +16,16 @@ const cli=(...args)=>execFileSync('php',[path.join(root,'index.php'),...args],{c
 const sql=(script,...args)=>execFileSync('python3',['-c',script,path.join(root,'data/matrix_fixture.sqlite'),...args],{encoding:'utf8'});
 const fixture=[
 '0 HEAD','1 SOUR MatrixFixture','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8',
-'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@',
-'0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@',
+'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@',
+'0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@',
 '0 @I3@ INDI','1 NAME SyntheticFather /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1820','1 DEAT Y','1 FAMS @F1@',
 '0 @I4@ INDI','1 NAME SyntheticMother /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1822','1 DEAT Y','1 FAMS @F1@',
-'0 @I5@ INDI','1 NAME HiddenIndividualToken /Example/','1 SEX M','1 DEAT Y','1 RESN privacy','1 OBJE @M2@',
+'0 @I5@ INDI','1 NAME HiddenIndividualToken /Example/','1 SEX M','1 DEAT Y','1 RESN privacy','1 OBJE @M3@',
 '0 @I6@ INDI','1 NAME UnrelatedVisible /Example/','1 SEX F','1 DEAT Y',
 '0 @F1@ FAM','1 HUSB @I3@','1 WIFE @I4@','1 CHIL @I1@','1 CHIL @I2@',
 '0 @M1@ OBJE','1 FILE empty-synthetic-photo.jpg','2 FORM jpg','2 TITL EmptySyntheticPhoto',
 '0 @M2@ OBJE','1 FILE linked-synthetic-photo.jpg','2 FORM jpg','2 TITL LinkedSyntheticPhoto',
+'0 @M3@ OBJE','1 FILE mixed-synthetic-photo.jpg','2 FORM jpg','2 TITL MixedSyntheticPhoto',
 '0 TRLR',''].join('\n');
 const browser=await chromium.launch({headless:true});
 const context=async()=>{
@@ -64,11 +65,14 @@ try{
  assert.ok(!(await gp.locator('.potts-rm-page').innerText()).includes('HiddenIndividualToken'));
  await openChart(gp,{p1:'I1',p2:'I6',scope:'blood'});
  assert.match(await gp.locator('.potts-rm-table').innerText(),/UnrelatedVisible/);
- // An actual media record with two visible links and one private individual.
+ // Verify ordinary public photo links separately from media linked to a private person.
  await openChart(gp,{media:'M2',scope:'all'});
  assert.match(await gp.locator('.potts-rm-table').innerText(),/SyntheticSister/);
  assert.ok(!(await gp.locator('body').innerText()).includes('HiddenIndividualToken'));
  assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
+ await openChart(gp,{media:'M3',scope:'all'});
+ assert.ok(!(await gp.locator('body').innerText()).includes('HiddenIndividualToken'));
+ assert.ok(await gp.locator('.potts-rm-photo-person').count()<=2,'Private-linked media must not expose the private individual');
  const ap=await admin.newPage();
  await ap.goto(route('/login'));
  if(await ap.locator('input[name=password]').count()){
@@ -78,7 +82,7 @@ try{
  }
  await openChart(ap,{media:'M1',scope:'all'});
  assert.match(await ap.locator('body').innerText(),/No visible individuals are explicitly linked/);
- await openChart(ap,{media:'M2',scope:'all'});
+ await openChart(ap,{media:'M3',scope:'all'});
  assert.equal(await ap.locator('.potts-rm-photo-person').count(),3);
  assert.match(await ap.locator('body').innerText(),/HiddenIndividualToken/);
  console.log('PASS real webtrees matrix, pair chart, linked photo, empty photo and guest/admin visibility');
