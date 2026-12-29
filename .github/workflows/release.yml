@@ -8,6 +8,8 @@ on:
       - 'tests/**'
       - 'module.php'
       - 'composer.json'
+      - 'src/**'
+      - 'resources/**'
   push:
     branches: [main]
     paths:
@@ -81,7 +83,7 @@ jobs:
           import json, sys, zipfile
           version, archive = sys.argv[1:]
           root = 'potts-relationship-matrix/'
-          expected = {root + name for name in ('module.php', 'composer.json', 'README.md', 'CHANGELOG.md', 'RELEASE_NOTES.md', 'LICENSE', 'latest-version.txt', 'resources/views/page.phtml', 'src/ConnectedRelationshipsEnhancement.php', 'src/ConnectedTopDownEnhancement.php', 'src/MultiPersonTopDownEnhancement.php', 'src/PhotoRelationshipsEnhancement.php', 'src/RelationshipMatrixCore.php', 'src/RelationshipMatrixSupport.php')}
+          expected = {root + name for name in ('module.php', 'composer.json', 'README.md', 'CHANGELOG.md', 'RELEASE_NOTES.md', 'LICENSE', 'latest-version.txt', 'resources/views/page.phtml', 'src/ConnectedRelationshipsEnhancement.php', 'src/ConnectedTopDownEnhancement.php', 'src/MultiPersonTopDownEnhancement.php', 'src/PhotoRelationshipsEnhancement.php', 'src/RelationshipMatrixCore.php', 'src/RelationshipMatrixSupport.php', 'src/RelationshipMatrixPrivacy.php')}
           with zipfile.ZipFile('dist/' + archive) as z:
               assert z.testzip() is None
               assert {n for n in z.namelist() if not n.endswith('/')} == expected
