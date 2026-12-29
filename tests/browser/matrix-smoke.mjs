@@ -10,7 +10,8 @@ const base='http://127.0.0.1:8793/webtrees';
 const index=base+'/index.php';
 const moduleName='_potts-relationship-matrix_';
 const route=(name,params={})=>index+'?'+new URLSearchParams({route:'/webtrees'+name,...params});
-const chart=(params={})=>route('/module/'+moduleName+'/Chart',{tree:'matrix-fixture',xref:'I1',...params});
+let chartBase;
+const chart=(params={})=>{const url=new URL(chartBase);for(const [key,value] of Object.entries(params))url.searchParams.set(key,value);return url.href;};
 const cli=(...args)=>execFileSync('php',[path.join(root,'index.php'),...args],{cwd:root,stdio:'inherit'});
 const sql=(script,...args)=>execFileSync('python3',['-c',script,path.join(root,'data/matrix_fixture.sqlite'),...args],{encoding:'utf8'});
 const fixture=[
@@ -33,7 +34,7 @@ const context=async()=>{
 const admin=await context();let guest;
 async function openChart(page,params){
  const res=await page.goto(chart(params),{waitUntil:'domcontentloaded',timeout:90000});
- assert.ok(res?.ok(),'Chart request failed: '+res?.status());
+ assert.ok(res?.ok(),'Chart request failed: '+res?.status()+' '+(await page.locator('body').innerText()).slice(0,700));
  await page.locator('.potts-rm-page').waitFor({state:'attached',timeout:30000});
 }
 try{
@@ -47,6 +48,11 @@ try{
  sql("import sqlite3,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n ident=db.execute(\"SELECT gedcom_id FROM wt_gedcom WHERE gedcom_name='matrix-fixture'\").fetchone()[0]\n db.execute(\"UPDATE wt_gedcom SET private=0,imported=1 WHERE gedcom_id=?\",(ident,))\n db.execute(\"INSERT INTO wt_module (module_name,status) VALUES (?,?) ON CONFLICT(module_name) DO UPDATE SET status=excluded.status\",(sys.argv[2],'enabled'))\n db.execute(\"INSERT INTO wt_module_privacy (gedcom_id,interface,module_name,access_level) VALUES (?,?,?,?)\",(ident,chr(92).join(['Fisharebest','Webtrees','Module','ModuleChartInterface']),sys.argv[2],2))\n for name,value in [('SHOW_LIVING_NAMES','0'),('SHOW_PRIVATE_RELATIONSHIPS','1')]:\n  db.execute(\"INSERT INTO wt_gedcom_setting (gedcom_id,setting_name,setting_value) VALUES (?,?,?) ON CONFLICT(gedcom_id,setting_name) DO UPDATE SET setting_value=excluded.setting_value\",(ident,name,value))",moduleName);
  const ged=path.join(process.env.RUNNER_TEMP,'matrix-fixture.ged');fs.writeFileSync(ged,fixture);cli('tree-import','matrix-fixture',ged);
  guest=await context();const gp=await guest.newPage();
+ await gp.goto(route('/tree/matrix-fixture/individual/I1/SyntheticBrother-Example'),{waitUntil:'domcontentloaded'});
+ const chartLink=gp.locator('a[href*="potts-relationship-matrix"]').filter({hasText:/Relationship Matrix/i}).first();
+ await chartLink.waitFor({state:'attached',timeout:30000});
+ chartBase=new URL(await chartLink.getAttribute('href'),gp.url()).href;
+ console.log('Chart route discovered from webtrees menu:',chartBase);
  await openChart(gp,{p1:'I1',p2:'I2',scope:'blood',pair:'0-1'});
  assert.match(await gp.locator('.potts-rm-table').innerText(),/SyntheticBrother/);
  assert.match(await gp.locator('.potts-rm-table').innerText(),/SyntheticSister/);
