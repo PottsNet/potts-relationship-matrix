@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.14
+
+- Apply the viewer's actual access level to identity facts and both sides of a family link in blood and connected relationship calculations.
+- Require visible, non-deleted media link facts for photo relationship selection.
+- Apply the same rules to chart rendering and event-association context.
+- Verify guest and authorised administrator access using synthetic fixtures on webtrees 2.2.7 and 2.2.8.
+
 ## 0.1.0-alpha.13
 
 - Fixes the photo resolver when the media object has no visible linked individuals.

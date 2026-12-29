@@ -1,6 +1,6 @@
 # Potts Relationship Matrix
 
-**Development prerelease 0.1.0-alpha.13:** fixes the empty/hidden photo-linked person selection case. This is an alpha for testing, not a general stable release.
+**Development prerelease 0.1.0-alpha.14:** strengthens viewer-specific relationship, identity and photo-link visibility. This is an alpha for testing, not a general stable release.
 
 Potts Relationship Matrix is a custom module for webtrees 2.2.x that explores multiple relationships between a selected group of people.
 
@@ -122,14 +122,14 @@ For a Watson/Toomath-style example, the marriage event for James Watson and Mati
 
 This repository is currently an early alpha and should be tested carefully before general production use.
 
-1. Download or clone the `alpha-mvp` branch while testing the alpha.
+1. Download the installation ZIP from the [GitHub Releases](https://github.com/PottsNet/potts-relationship-matrix/releases) page.
 2. Place the module folder in `modules_v4/potts-relationship-matrix` (or keep the existing folder name used by your installation).
 3. Enable **Potts Relationship Matrix** in **Control panel > Modules > All modules**.
 4. Open **Charts > Potts Relationship Matrix**.
 
 The chart can be opened directly from the Charts menu. If no individual XREF is supplied in the route, the module uses webtrees' significant/default individual for the current user and tree.
 
-Release ZIP packaging will be added after the alpha has been tested successfully on real trees and relationship patterns.
+Release ZIPs and SHA-256 checksums are provided. Automated browser tests exercise the main matrix, connected and photo workflows on official webtrees 2.2.7 and 2.2.8 installations.
 
 ## Privacy
 
@@ -143,7 +143,7 @@ Because this is an alpha, privacy behaviour should be tested while signed out an
 
 ## Status
 
-Current development version: `0.1.0-alpha.12`.
+Current development version: `0.1.0-alpha.14`.
 
 The shared-ancestry and connected graphs currently choose the closest visible route needed for the requested view. Historical event links currently depend on explicit GEDCOM event-association data. Photo mode is currently launched from within Potts Relationship Matrix; a direct action from media pages is planned after live-tree testing. More complex alternate-route selection, performance caching, relationship/kinship coefficients and release packaging remain planned follow-up work.
 
