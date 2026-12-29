@@ -2,8 +2,11 @@
 declare(strict_types=1);
 
 require getenv('RUNNER_TEMP') . '/webtrees-release/webtrees/vendor/autoload.php';
+require dirname(__DIR__) . '/src/RelationshipMatrixPrivacy.php';
 require dirname(__DIR__) . '/src/PhotoRelationshipsEnhancement.php';
 
+use Fisharebest\Webtrees\Container;
+use Fisharebest\Webtrees\Contracts\UserInterface;
 use Fisharebest\Webtrees\Factories\MediaFactory;
 use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Individual;
@@ -17,15 +20,28 @@ use Illuminate\Support\Collection;
 set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
     throw new ErrorException($message, 0, $severity, $file, $line);
 });
+final class PhotoTestTree extends Tree {
+    public function __construct() {}
+    public function getUserPreference(UserInterface $user, string $setting_name, string $default = ''): string { return $default; }
+}
+final class PhotoTestFact {
+    public function gedcom(): string { return '1 OBJE @M1@'; }
+}
 final class PhotoTestMedia extends Media {
     public function __construct() {}
     public function canShow(int|null $access_level = null): bool { return true; }
+    public function xref(): string { return 'M1'; }
 }
 final class PhotoTestIndividual extends Individual {
     public function __construct(private string $testXref, private bool $visible = true) {}
     public function xref(): string { return $this->testXref; }
     public function canShow(int|null $access_level = null): bool { return $this->visible; }
     public function fullName(): string { return $this->testXref; }
+    public function canShowName(int|null $access_level = null): bool { return $this->visible; }
+    public function tree(): Tree { return new PhotoTestTree(); }
+    public function facts(array $filter = [], bool $sort = false, int|null $access_level = null, bool $ignore_deleted = false): Collection {
+        return new Collection($filter === [] ? [new PhotoTestFact()] : []);
+    }
 }
 final class PhotoTestFactory extends MediaFactory {
     public function __construct(private Media $testMedia) {}
@@ -42,7 +58,8 @@ function same(mixed $actual, mixed $expected, string $message): void {
         throw new RuntimeException($message . ': ' . json_encode($actual));
     }
 }
-$tree = (new ReflectionClass(Tree::class))->newInstanceWithoutConstructor();
+Registry::container(new Container());
+$tree = new PhotoTestTree();
 Registry::mediaFactory(new PhotoTestFactory(new PhotoTestMedia()));
 $route = new PhotoTestIndividual('I1');
 
