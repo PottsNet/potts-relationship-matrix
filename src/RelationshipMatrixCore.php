@@ -154,7 +154,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         $route_xref = Validator::attributes($request)->isXref()->string('xref');
         $route_individual = Registry::individualFactory()->make($route_xref, $tree);
 
-        if (!$route_individual instanceof Individual || !$route_individual->canShow()) {
+        if (!$route_individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($route_individual)) {
             return response(I18N::translate('The individual could not be found.'))->withStatus(404);
         }
 
@@ -529,12 +529,12 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
             $current = $state['individual'];
 
             foreach ($current->childFamilies() as $family) {
-                if (!$family instanceof Family || !$family->canShow()) {
+                if (!$family instanceof Family || !PottsRelationshipMatrixPrivacy::familyLink($current, $family, 'FAMC')) {
                     continue;
                 }
 
                 foreach ($family->spouses() as $parent) {
-                    if (!$parent instanceof Individual || !$parent->canShow()) {
+                    if (!$parent instanceof Individual || !PottsRelationshipMatrixPrivacy::familyLink($parent, $family, 'FAMS')) {
                         continue;
                     }
 
@@ -618,7 +618,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
             $individual = $this->visibleIndividual($individual_xref, $tree);
             $family = $this->visibleFamily($family_xref, $tree);
 
-            if (!$individual instanceof Individual || !$family instanceof Family) {
+            if (!$individual instanceof Individual || !$family instanceof Family || !PottsRelationshipMatrixPrivacy::familyLink($individual, $family, $type)) {
                 continue;
             }
 
@@ -699,7 +699,7 @@ return new class extends AbstractModule implements ModuleCustomInterface, Module
         }
 
         $individual = Registry::individualFactory()->make($xref, $tree);
-        if (!$individual instanceof Individual || !$individual->canShow()) {
+        if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) {
             $individual = null;
         }
 

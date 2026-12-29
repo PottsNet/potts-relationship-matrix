@@ -109,7 +109,7 @@ final class PottsRelationshipMatrixConnectedEnhancement
 
                 if ($via_xref === null && isset($nodes[2]) && is_string($nodes[2])) {
                     $candidate = Registry::individualFactory()->make((string) $nodes[2], $tree);
-                    if ($candidate instanceof Individual && $candidate->canShow() && $candidate->xref() !== $target->xref()) {
+                    if ($candidate instanceof Individual && PottsRelationshipMatrixPrivacy::individual($candidate) && $candidate->xref() !== $target->xref()) {
                         $via_xref = $candidate->xref();
                         $via_name = strip_tags($candidate->fullName());
                     }
@@ -118,7 +118,7 @@ final class PottsRelationshipMatrixConnectedEnhancement
                 foreach ($nodes as $position => $xref) {
                     if ($position % 2 === 0) {
                         $individual = Registry::individualFactory()->make((string) $xref, $tree);
-                        if (!$individual instanceof Individual || !$individual->canShow()) {
+                        if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) {
                             continue;
                         }
 
@@ -465,7 +465,7 @@ JS;
                             <div class="potts-rm-connected-cards" id="potts-rm-connected-cards">
                                 <?php foreach (($graph['nodes'] ?? []) as $node) : ?>
                                     <?php $individual = Registry::individualFactory()->make((string) $node['xref'], $tree); ?>
-                                    <?php if (!$individual instanceof Individual || !$individual->canShow()) continue; ?>
+                                    <?php if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) continue; ?>
                                     <div class="potts-rm-connected-card<?= !empty($node['selected']) ? ' is-selected' : '' ?><?= !empty($node['bridge']) ? ' is-bridge' : '' ?>" data-connected-node="<?= htmlspecialchars((string) $node['id'], ENT_QUOTES) ?>">
                                         <?php if (!empty($node['selected'])) : ?><span class="potts-rm-connected-tag"><?= I18N::translate('Person %s', I18N::number((int) $node['person_number'])) ?></span><span class="potts-rm-connected-tag relationship"><?= htmlspecialchars((string) $node['relationship'], ENT_QUOTES) ?></span><?php elseif (!empty($node['bridge'])) : ?><span class="potts-rm-connected-tag bridge"><?= I18N::translate('Connection branch') ?></span><?php endif ?>
                                         <?= view('chart-box', ['individual' => $individual]) ?>

@@ -23,6 +23,7 @@ use Fisharebest\Webtrees\View;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
+require_once __DIR__ . '/src/RelationshipMatrixPrivacy.php';
 $core = require __DIR__ . '/src/RelationshipMatrixCore.php';
 require_once __DIR__ . '/src/RelationshipMatrixSupport.php';
 require_once __DIR__ . '/src/MultiPersonTopDownEnhancement.php';
@@ -122,7 +123,7 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
         if (!is_string($xref) || trim($xref) === '') {
             $individual = $tree->significantIndividual($user);
 
-            if ($individual instanceof Individual && $individual->canShow()) {
+            if ($individual instanceof Individual && PottsRelationshipMatrixPrivacy::individual($individual)) {
                 $request = $request->withAttribute('xref', $individual->xref());
             }
         }
@@ -132,7 +133,7 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
         $route_xref = Validator::attributes($request)->isXref()->string('xref');
         $route_individual = Registry::individualFactory()->make($route_xref, $tree);
 
-        if (!$route_individual instanceof Individual || !$route_individual->canShow()) {
+        if (!$route_individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($route_individual)) {
             return response(I18N::translate('The individual could not be found.'))->withStatus(404);
         }
 
@@ -156,7 +157,7 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
             /** @var array<int,Individual> $photo_people */
             $photo_people = array_values(array_filter(
                 $photo_context['people'],
-                static fn ($person): bool => $person instanceof Individual && $person->canShow()
+                static fn ($person): bool => $person instanceof Individual && PottsRelationshipMatrixPrivacy::individual($person)
             ));
 
             if ($photo_people !== []) {

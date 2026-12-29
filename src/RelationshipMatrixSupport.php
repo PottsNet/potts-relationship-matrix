@@ -179,7 +179,7 @@ final class PottsRelationshipMatrixSupport
         $groups = [];
         foreach ($shared as $ancestor_xref) {
             $ancestor = Registry::individualFactory()->make((string) $ancestor_xref, $tree);
-            if (!$ancestor instanceof Individual || !$ancestor->canShow()) {
+            if (!$ancestor instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($ancestor)) {
                 continue;
             }
 
@@ -302,7 +302,7 @@ final class PottsRelationshipMatrixSupport
                         $node_id = 'I|' . $xref;
                         $individual = Registry::individualFactory()->make($xref, $tree);
 
-                        if (!$individual instanceof Individual || !$individual->canShow()) {
+                        if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) {
                             continue;
                         }
 
@@ -712,7 +712,7 @@ JS;
                             <div class="potts-rm-multi-cards" id="potts-rm-multi-cards">
                                 <?php foreach (($multi_graph['nodes'] ?? []) as $node) : ?>
                                     <?php $individual = Registry::individualFactory()->make((string) $node['xref'], $tree); ?>
-                                    <?php if (!$individual instanceof Individual || !$individual->canShow()) continue; ?>
+                                    <?php if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::individual($individual)) continue; ?>
                                     <div class="potts-rm-multi-card<?= !empty($node['endpoint']) ? ' is-endpoint' : '' ?><?= !empty($node['shared']) ? ' is-shared' : '' ?>" data-multi-node="<?= htmlspecialchars((string) $node['id'], ENT_QUOTES) ?>">
                                         <?php if (!empty($node['endpoint'])) : ?><span class="potts-rm-multi-tag endpoint"><?= I18N::translate('Person %s', I18N::number((int) $node['endpoint_number'])) ?></span><?php endif ?>
                                         <?php if (!empty($node['shared'])) : ?><span class="potts-rm-multi-tag shared"><?= I18N::translate('Shared ancestor') ?></span><?php endif ?>

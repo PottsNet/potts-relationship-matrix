@@ -55,7 +55,7 @@ final class PottsRelationshipMatrixPhotoEnhancement
         $seen = [];
 
         foreach ($this->linked_record_service->linkedIndividuals($media) as $individual) {
-            if (!$individual instanceof Individual || !$individual->canShow() || isset($seen[$individual->xref()])) {
+            if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::mediaLink($individual, $media) || isset($seen[$individual->xref()])) {
                 continue;
             }
 

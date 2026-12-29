@@ -16,16 +16,23 @@ const cli=(...args)=>execFileSync('php',[path.join(root,'index.php'),...args],{c
 const sql=(script,...args)=>execFileSync('python3',['-c',script,path.join(root,'data/matrix_fixture.sqlite'),...args],{encoding:'utf8'});
 const fixture=[
 '0 HEAD','1 SOUR MatrixFixture','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8',
-'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@',
+'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M4@',
 '0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@',
 '0 @I3@ INDI','1 NAME SyntheticFather /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1820','1 DEAT Y','1 FAMS @F1@',
 '0 @I4@ INDI','1 NAME SyntheticMother /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1822','1 DEAT Y','1 FAMS @F1@',
 '0 @I5@ INDI','1 NAME HiddenIndividualToken /Example/','1 SEX M','1 DEAT Y','1 RESN privacy','1 OBJE @M3@',
 '0 @I6@ INDI','1 NAME UnrelatedVisible /Example/','1 SEX F','1 DEAT Y',
+'0 @I7@ INDI','1 NAME RestrictedLinkChild /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1851','1 DEAT Y','1 FAMC @F2@','2 RESN confidential',
+'0 @I8@ INDI','1 NAME VisibleLinkParent /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1820','1 DEAT Y','1 FAMS @F2@','1 FAMS @F3@',
+'0 @I9@ INDI','1 NAME HiddenNameToken /Example/','2 RESN confidential','1 NAME VisibleAlternate /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y',
+'0 @I10@ INDI','1 NAME RestrictedPhotoAssociation /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1854','1 DEAT Y','1 FAMC @F3@','1 OBJE @M4@','2 RESN confidential',
+'0 @F2@ FAM','1 HUSB @I8@','1 CHIL @I7@',
+'0 @F3@ FAM','1 HUSB @I8@','1 CHIL @I10@','2 RESN confidential',
 '0 @F1@ FAM','1 HUSB @I3@','1 WIFE @I4@','1 CHIL @I1@','1 CHIL @I2@',
 '0 @M1@ OBJE','1 FILE empty-synthetic-photo.jpg','2 FORM jpg','2 TITL EmptySyntheticPhoto',
 '0 @M2@ OBJE','1 FILE linked-synthetic-photo.jpg','2 FORM jpg','2 TITL LinkedSyntheticPhoto',
 '0 @M3@ OBJE','1 FILE mixed-synthetic-photo.jpg','2 FORM jpg','2 TITL MixedSyntheticPhoto',
+'0 @M4@ OBJE','1 FILE restricted-link-synthetic-photo.jpg','2 FORM jpg','2 TITL RestrictedAssociationPhoto',
 '0 TRLR',''].join('\n');
 const browser=await chromium.launch({headless:true});
 const context=async()=>{
@@ -73,6 +80,23 @@ try{
  await openChart(gp,{media:'M3',scope:'all'});
  assert.ok(!(await gp.locator('body').innerText()).includes('HiddenIndividualToken'));
  assert.ok(await gp.locator('.potts-rm-photo-person').count()<=2,'Private-linked media must not expose the private individual');
+ // The two endpoints remain public, but both directions of the family link
+ // must respect the viewer's actual fact access, including in connected mode.
+ for(const child of ['I7','I10']){
+  for(const scope of ['blood','all']){
+   await openChart(gp,{p1:child,p2:'I8',scope,connected:'1'});
+   const table=await gp.locator('.potts-rm-table').innerText();
+   assert.match(table,/VisibleLinkParent/);
+   assert.match(table,/No relationship found/i);
+   assert.doesNotMatch(table,/\b(?:father|daughter|son)\b/i);
+   await gp.locator('#potts-rm-connected').getByText(/No visible family connection was found/).waitFor({state:'attached'});
+  }
+ }
+ await openChart(gp,{p1:'I1',p2:'I9',scope:'all'});
+ assert.doesNotMatch(await gp.content(),/HiddenNameToken/);
+ await openChart(gp,{media:'M4',scope:'all'});
+ assert.doesNotMatch(await gp.locator('.potts-rm-page').innerText(),/RestrictedPhotoAssociation/);
+ assert.ok(await gp.locator('.potts-rm-photo-person').count()<=1);
  const ap=await admin.newPage();
  await ap.goto(route('/login'));
  if(await ap.locator('input[name=password]').count()){
@@ -85,5 +109,18 @@ try{
  await openChart(ap,{media:'M3',scope:'all'});
  assert.equal(await ap.locator('.potts-rm-photo-person').count(),3);
  assert.match(await ap.locator('body').innerText(),/HiddenIndividualToken/);
- console.log('PASS real webtrees matrix, pair chart, linked photo, empty photo and guest/admin visibility');
+ for(const child of ['I7','I10']){
+  for(const scope of ['blood','all']){
+   await openChart(ap,{p1:child,p2:'I8',scope,connected:'1'});
+   assert.match(await ap.locator('.potts-rm-table').innerText(),/\b(?:father|daughter|son|parent|child)\b/i);
+   await ap.locator('#potts-rm-connected .potts-rm-connected-chip').first().waitFor({state:'attached'});
+   assert.doesNotMatch(await ap.locator('.potts-rm-table').innerText(),/No relationship found/i);
+  }
+ }
+ await openChart(ap,{p1:'I1',p2:'I9',scope:'all'});
+ assert.match(await ap.locator('.potts-rm-table').innerText(),/HiddenNameToken/);
+ await openChart(ap,{media:'M4',scope:'all'});
+ assert.equal(await ap.locator('.potts-rm-photo-person').count(),2);
+ assert.match(await ap.locator('.potts-rm-page').innerText(),/RestrictedPhotoAssociation/);
+ console.log('PASS real webtrees matrix, pair chart, linked photo, empty photo, restricted names, reciprocal relationship links and guest/admin photo visibility');
 }finally{await guest?.close();await admin.close();await browser.close();}
