@@ -9,6 +9,7 @@ on:
       - 'tests/browser/**'
       - '.github/workflows/matrix-browser.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

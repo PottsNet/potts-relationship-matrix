@@ -58,6 +58,16 @@ final class PottsRelationshipMatrixPrivacy
         return false;
     }
 
+    /**
+     * Nested restrictions are not exposed as independent webtrees facts.
+     * Omit the containing event for any viewer below full access.
+     */
+    public static function hasRestrictedNestedData(string $gedcom, int $level): bool
+    {
+        return $level > Auth::PRIV_NONE
+            && preg_match('/(?:^|\n)(?:[3-9]|[1-9]\d+)\h+RESN\h+(?:confidential|privacy)\h*(?:\r?\n|$)/i', $gedcom) === 1;
+    }
+
     public static function mediaLink(Individual $individual, Media $media): bool
     {
         if (!self::individual($individual) || !$media->canShow()) {
@@ -77,7 +87,7 @@ final class PottsRelationshipMatrixPrivacy
 
             // Treat nested restriction notices conservatively, including those
             // in citations or local media structures not modelled as Facts.
-            if ($level > Auth::PRIV_NONE && preg_match('/\n[3-9]\d* RESN (?:confidential|privacy)/i', $gedcom) === 1) {
+            if (self::hasRestrictedNestedData($gedcom, $level)) {
                 continue;
             }
 

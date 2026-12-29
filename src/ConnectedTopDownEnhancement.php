@@ -228,6 +228,9 @@ JS;
                 }
 
                 $gedcom = $fact->gedcom();
+                if (PottsRelationshipMatrixPrivacy::hasRestrictedNestedData($gedcom, Auth::accessLevel($tree))) {
+                    continue;
+                }
                 if (!preg_match_all('/(?:^|\n)2 (?:_ASSO|ASSO) @([^@\n]+)@((?:\n3 [^\n]*)*)/', $gedcom, $matches, PREG_SET_ORDER)) {
                     continue;
                 }

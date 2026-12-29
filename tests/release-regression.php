@@ -77,5 +77,10 @@ $result = (new PottsRelationshipMatrixPhotoEnhancement(new PhotoTestLinks([$pers
 same($result['status'], 'ok', 'Two visible linked people');
 same($result['reference_xref'], 'I1', 'Route individual selected');
 same($result['total_count'], 2, 'Duplicate linked person removed');
+foreach (["1 EVEN\n2 _ASSO @I1@\n3 RESN confidential", "1 EVEN\n2 SOUR @S1@\n10 RESN privacy", "1 EVEN\r\n2 _ASSO @I1@\r\n3 RESN privacy\r\n"] as $restricted) {
+    same(PottsRelationshipMatrixPrivacy::hasRestrictedNestedData($restricted, \Fisharebest\Webtrees\Auth::PRIV_USER), true, 'Nested restriction withheld from non-admin');
+    same(PottsRelationshipMatrixPrivacy::hasRestrictedNestedData($restricted, \Fisharebest\Webtrees\Auth::PRIV_NONE), false, 'Full access permitted');
+}
+same(PottsRelationshipMatrixPrivacy::hasRestrictedNestedData("1 EVEN\n2 _ASSO @I1@\n3 RELA witness", \Fisharebest\Webtrees\Auth::PRIV_USER), false, 'Ordinary event remains visible');
 restore_error_handler();
 echo "Photo resolver regression tests passed\n";
