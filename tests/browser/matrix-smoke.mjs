@@ -16,8 +16,8 @@ const cli=(...args)=>execFileSync('php',[path.join(root,'index.php'),...args],{c
 const sql=(script,...args)=>execFileSync('python3',['-c',script,path.join(root,'data/matrix_fixture.sqlite'),...args],{encoding:'utf8'});
 const fixture=[
 '0 HEAD','1 SOUR MatrixFixture','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8',
-'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M4@','1 OBJE @M5@','1 OBJE @M6@',
-'0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M5@','1 OBJE @M6@',
+'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M4@','1 OBJE @M5@','1 OBJE @M6@','1 OBJE @M7@',
+'0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M5@','1 OBJE @M6@','1 OBJE @M7@',
 '0 @I3@ INDI','1 NAME SyntheticFather /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1820','1 DEAT Y','1 FAMS @F1@',
 '0 @I4@ INDI','1 NAME SyntheticMother /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1822','1 DEAT Y','1 FAMS @F1@',
 '0 @I5@ INDI','1 NAME HiddenIndividualToken /Example/','1 SEX M','1 DEAT Y','1 RESN privacy','1 OBJE @M3@',
@@ -36,6 +36,7 @@ const fixture=[
 '0 @M4@ OBJE','1 FILE restricted-link-synthetic-photo.jpg','2 FORM jpg','2 TITL RestrictedAssociationPhoto',
 '0 @M5@ OBJE','1 FILE private-synthetic-photo.jpg','2 FORM jpg','2 TITL PrivateSyntheticPhoto','1 RESN privacy',
 '0 @M6@ OBJE','1 FILE synthetic-document.pdf','2 FORM pdf','2 TITL SyntheticDocument',
+'0 @M7@ OBJE','1 FILE linked-synthetic-photo.jpg','2 FORM jpg','2 TITL SecondSyntheticPhoto',
 '0 TRLR',''].join('\n');
 const browser=await chromium.launch({headless:true});
 const context=async()=>{
@@ -107,14 +108,14 @@ with sqlite3.connect(sys.argv[1]) as db:
  const individualLinks=gp.locator('#individual-images '+photoAction);
  assert.equal(await individualLinks.count(),2);
  const linkedIds=(await individualLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')))).sort();
- assert.deepEqual(linkedIds,['M2','M3']);
+ assert.deepEqual(linkedIds,['M2','M7']);
  for(const link of await individualLinks.all()){
   assert.equal(new URL(await link.getAttribute('href'),gp.url()).searchParams.get('photo_ref'),'I1');
  }
  const activeAction=gp.locator('#individual-images .carousel-item.active '+photoAction);
  await activeAction.waitFor({state:'visible'});
  const activeMedia=mediaFromHref(await activeAction.getAttribute('href'),gp);
- assert.ok(['M2','M3'].includes(activeMedia));
+ assert.ok(['M2','M7'].includes(activeMedia));
  await activeAction.click();
  await gp.locator('.potts-rm-photo-panel').waitFor({state:'visible'});
  assert.equal(new URL(gp.url()).searchParams.get('media'),activeMedia);
@@ -133,11 +134,18 @@ with sqlite3.connect(sys.argv[1]) as db:
  await gp.locator('.potts-rm-photo-panel').waitFor({state:'visible'});
  assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
  assert.equal(new URL(gp.url()).searchParams.get('media'),'M2');
- await assertMediaActions(gp,'M3','MixedSyntheticPhoto',1);
+ // A second media record intentionally uses the same filename; the
+ // download URL includes its record identity so the action stays distinct.
+ await assertMediaActions(gp,'M7','SecondSyntheticPhoto',1);
  await gp.locator(photoAction).click();
  await gp.locator('.potts-rm-photo-panel').waitFor({state:'visible'});
  assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
- assert.doesNotMatch(await gp.locator('.potts-rm-photo-panel').innerText(),/HiddenIndividualToken/);
+ assert.equal(new URL(gp.url()).searchParams.get('media'),'M7');
+ // The media linked to a private individual may be entirely hidden by
+ // webtrees. Neither case may expose an ineligible shortcut.
+ const restrictedMedia=await gp.goto(mediaPage('M3','MixedSyntheticPhoto'),{waitUntil:'domcontentloaded'});
+ assert.ok(restrictedMedia);
+ assert.equal(await gp.locator(photoAction).count(),0);
  await assertMediaActions(gp,'M1','EmptySyntheticPhoto',0);
  await assertMediaActions(gp,'M4','RestrictedAssociationPhoto',0);
  await assertMediaActions(gp,'M6','SyntheticDocument',0);
