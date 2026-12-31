@@ -8,7 +8,11 @@
 
 declare(strict_types=1);
 
+use Aura\Router\Route;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Contracts\UserInterface;
+use Fisharebest\Webtrees\Http\RequestHandlers\IndividualPage;
+use Fisharebest\Webtrees\Http\RequestHandlers\MediaPage;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Media;
@@ -17,7 +21,10 @@ use Fisharebest\Webtrees\Module\ModuleChartInterface;
 use Fisharebest\Webtrees\Module\ModuleChartTrait;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Module\ModuleCustomTrait;
+use Fisharebest\Webtrees\Module\ModuleFooterInterface;
+use Fisharebest\Webtrees\Module\ModuleFooterTrait;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\View;
 use Psr\Http\Message\ResponseInterface;
@@ -36,11 +43,12 @@ $connected = new PottsRelationshipMatrixConnectedEnhancement($support);
 $connected_top_down = new PottsRelationshipMatrixConnectedTopDownEnhancement();
 $photo = new PottsRelationshipMatrixPhotoEnhancement();
 
-return new class($core, $support, $top_down, $connected, $connected_top_down, $photo) extends AbstractModule implements ModuleCustomInterface, ModuleChartInterface {
+return new class($core, $support, $top_down, $connected, $connected_top_down, $photo) extends AbstractModule implements ModuleCustomInterface, ModuleChartInterface, ModuleFooterInterface {
     use ModuleCustomTrait;
     use ModuleChartTrait;
+    use ModuleFooterTrait;
 
-    private const VERSION = '0.1.0';
+    private const VERSION = '0.2.0';
     private const GITHUB_REPO_URL = 'https://github.com/PottsNet/potts-relationship-matrix';
     private const LATEST_VERSION_URL = 'https://raw.githubusercontent.com/PottsNet/potts-relationship-matrix/main/latest-version.txt';
 
@@ -111,6 +119,43 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
     public function chartMenuClass(): string
     {
         return 'menu-chart-relationship-matrix';
+    }
+
+    /**
+     * Use the webtrees footer extension point to place a record-specific
+     * action on the current page without replacing any core or theme views.
+     */
+    public function getFooter(ServerRequestInterface $request): string
+    {
+        $route = $request->getAttribute('route');
+        if (!$route instanceof Route || !in_array($route->handler, [IndividualPage::class, MediaPage::class], true)) {
+            return '';
+        }
+
+        $tree = $request->getAttribute('tree');
+        $user = $request->getAttribute('user');
+        $xref = $request->getAttribute('xref');
+        if (!$tree instanceof Tree || !$user instanceof UserInterface || !is_string($xref)
+            || $this->accessLevel($tree, ModuleChartInterface::class) < Auth::accessLevel($tree, $user)) {
+            return '';
+        }
+
+        $chart_url = fn (Individual $reference, Media $media): string => $this->chartUrl($reference, [
+            'media' => $media->xref(),
+            'photo_ref' => $reference->xref(),
+            'scope' => 'all',
+            'connected' => '1',
+        ]);
+
+        if ($route->handler === MediaPage::class) {
+            $media = Registry::mediaFactory()->make($xref, $tree);
+
+            return $media instanceof Media ? $this->photo->mediaPageAction($media, $chart_url) : '';
+        }
+
+        $individual = Registry::individualFactory()->make($xref, $tree);
+
+        return $individual instanceof Individual ? $this->photo->individualPageActions($individual, $chart_url) : '';
     }
 
     public function getChartAction(ServerRequestInterface $request): ResponseInterface
