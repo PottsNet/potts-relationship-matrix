@@ -141,32 +141,29 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
         $scope = ($query['scope'] ?? 'blood') === 'all' ? 'all' : 'blood';
         $recursion = min(2, max(0, (int) ($query['recursion'] ?? 1)));
 
-        /** @var array{0:array<int,Individual|null>,1:array<int,Individual>} $selection */
-        $selection = $this->support->call('selectedIndividuals', [$tree, $route_individual, $query]);
-        [$slots, $selected] = $selection;
-
         $media_xref = is_string($query['media'] ?? null) ? (string) $query['media'] : '';
         $photo_reference = is_string($query['photo_ref'] ?? null) ? (string) $query['photo_ref'] : '';
         $photo_context = $this->photo->resolve($media_xref, $tree, $route_individual, $photo_reference);
         $photo_media = $photo_context['media'] ?? null;
 
-        // Photo mode is data-driven from explicit media links. It is intentionally
-        // separate from the eight manual person-picker slots and may analyse up
-        // to the photo safety limit in one matrix/graph.
-        if ($photo_media instanceof Media && !empty($photo_context['people']) && is_array($photo_context['people'])) {
-            /** @var array<int,Individual> $photo_people */
-            $photo_people = array_values(array_filter(
+        // Photo requests must never fall back to a manual selection, even when
+        // the media is missing, private or has no visible linked people.
+        $photo_mode = ($photo_context['status'] ?? 'none') !== 'none';
+
+        if ($photo_mode) {
+            $selected = array_values(array_filter(
                 $photo_context['people'],
                 static fn ($person): bool => $person instanceof Individual && PottsRelationshipMatrixPrivacy::individual($person)
             ));
 
-            if ($photo_people !== []) {
-                $selected = $photo_people;
-                $slots = [];
-                for ($i = 1; $i <= 8; $i++) {
-                    $slots[$i] = $selected[$i - 1] ?? null;
-                }
+            $slots = [];
+            for ($i = 1; $i <= 8; $i++) {
+                $slots[$i] = $selected[$i - 1] ?? null;
             }
+        } else {
+            /** @var array{0:array<int,Individual|null>,1:array<int,Individual>} $selection */
+            $selection = $this->support->call('selectedIndividuals', [$tree, $route_individual, $query]);
+            [$slots, $selected] = $selection;
         }
 
         $matrix_data = [
@@ -208,13 +205,13 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
             $multi_mode = (string) $query['multi'] === 'all' ? 'all' : 'nearest';
         }
 
-        $multi_graph = $multi_mode === ''
+        $multi_graph = $multi_mode === '' || ($photo_mode && count($selected) < 2)
             ? null
             : $this->support->calculateMultiPersonGraph($selected, $tree, $multi_mode);
 
         // A photo relationship view opens the connected graph automatically so
         // spouses/in-laws can be shown even when all people do not share one ancestor.
-        $connected_requested = $photo_media instanceof Media
+        $connected_requested = $photo_mode
             ? count($selected) >= 2
             : (isset($query['connected']) && (string) $query['connected'] !== '');
         $connected_graph = $connected_requested
@@ -243,6 +240,7 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
             'route_individual' => $route_individual,
             'slots' => $slots,
             'selected' => $selected,
+            'photo_mode' => $photo_mode,
             'matrix' => $matrix_data['cells'],
             'scope' => $scope,
             'recursion' => $recursion,

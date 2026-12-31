@@ -159,7 +159,7 @@ final class PottsRelationshipMatrixPhotoEnhancement
 
             if ($truncated) {
                 $summary .= '<div class="alert alert-warning mt-2 mb-0">'
-                    . I18N::translate('This development alpha analyses the first %s visible people in a media record. The photo contains more linked people.', (string) self::MAX_PHOTO_PEOPLE)
+                    . I18N::translate('This module analyses the first %s visible people in a media record. The photo contains more linked people.', (string) self::MAX_PHOTO_PEOPLE)
                     . '</div>';
             }
 
@@ -183,7 +183,7 @@ final class PottsRelationshipMatrixPhotoEnhancement
             . '<select class="form-select" id="potts-rm-photo-reference" name="photo_ref">' . $reference_options . '</select></div>'
         );
 
-        $clear = $media instanceof Media
+        $clear = $status !== 'none'
             ? '<a class="btn btn-outline-secondary" href="' . e($base_url) . '">' . I18N::translate('Clear photo') . '</a>'
             : '';
 
@@ -208,7 +208,7 @@ final class PottsRelationshipMatrixPhotoEnhancement
             . '</section>';
 
         $html_json = json_encode($html, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
-        $active = $media instanceof Media ? 'true' : 'false';
+        $active = $status !== 'none' ? 'true' : 'false';
 
         View::push('styles');
         echo <<<'HTML'

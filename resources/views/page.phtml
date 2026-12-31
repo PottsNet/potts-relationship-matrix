@@ -12,6 +12,7 @@ use Fisharebest\Webtrees\Registry;
 /** @var Individual $route_individual */
 /** @var array<int,Individual|null> $slots */
 /** @var array<int,Individual> $selected */
+/** @var bool $photo_mode */
 /** @var array<int,array<int,array<string,mixed>|null>> $matrix */
 /** @var string $scope */
 /** @var int $recursion */
@@ -536,9 +537,11 @@ $pedigree_graph_json = $pedigree_graph === null
     </form>
 
     <?php if (count($selected) < 2) : ?>
-        <div class="alert alert-info">
-            <?= I18N::translate('Select at least two people to build the matrix.') ?>
-        </div>
+        <?php if (!$photo_mode) : ?>
+            <div class="alert alert-info">
+                <?= I18N::translate('Select at least two people to build the matrix.') ?>
+            </div>
+        <?php endif ?>
     <?php else : ?>
         <section class="potts-rm-panel">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
