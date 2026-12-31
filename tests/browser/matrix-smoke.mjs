@@ -93,7 +93,9 @@ with sqlite3.connect(sys.argv[1]) as db:
  await openChart(gp,{p1:'I1',p2:'I6',scope:'blood'});
  assert.match(await gp.locator('.potts-rm-table').innerText(),/UnrelatedVisible/);
  // Verify ordinary public photo links separately from media linked to a private person.
- await openChart(gp,{media:'M2',scope:'all'});
+ // Stale manual parameters must not affect an explicitly selected photo.
+ await openChart(gp,{media:'M2',p1:'I6',p2:'I11',scope:'all'});
+ assert.doesNotMatch(await gp.locator('.potts-rm-table').innerText(),/UnrelatedVisible|SyntheticThirdSibling/);
  assert.match(await gp.locator('.potts-rm-table').innerText(),/SyntheticSister/);
  assert.ok(!(await gp.locator('body').innerText()).includes('HiddenIndividualToken'));
  assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
@@ -114,7 +116,8 @@ with sqlite3.connect(sys.argv[1]) as db:
  }
  await openChart(gp,{p1:'I1',p2:'I9',scope:'all'});
  assert.doesNotMatch(await gp.content(),/HiddenNameToken/);
- await openChart(gp,{media:'M4',scope:'all'});
+ await openChart(gp,{media:'M4',p1:'I1',p2:'I2',scope:'all',connected:'1'});
+ assert.equal(await gp.locator('.potts-rm-table').count(),0);
  assert.doesNotMatch(await gp.locator('.potts-rm-page').innerText(),/RestrictedPhotoAssociation/);
  assert.ok(await gp.locator('.potts-rm-photo-person').count()<=1);
  for(const username of ['matrix-fixture-member','matrix-fixture-editor']){
@@ -151,8 +154,19 @@ with sqlite3.connect(sys.argv[1]) as db:
  assert.match(await ap.content(),/PublicAssociationToken/);
  assert.match(await ap.content(),/HiddenAssociationToken/);
  assert.match(await ap.content(),/HiddenEventPlaceToken/);
- await openChart(ap,{media:'M1',scope:'all'});
- assert.match(await ap.locator('body').innerText(),/No visible individuals are explicitly linked/);
+ for(const [media,warning] of [
+  ['M1',/No visible individuals are explicitly linked/],
+  ['M999',/The selected media record could not be found or is not visible/]
+ ]){
+  await openChart(ap,{media,p1:'I1',p2:'I2',scope:'all',multi:'nearest',connected:'1',pair:'0-1'});
+  await ap.locator('.potts-rm-photo-panel').getByText(warning).waitFor({state:'visible'});
+  assert.equal(await ap.locator('.potts-rm-photo-person').count(),0);
+  assert.equal(await ap.locator('.potts-rm-table').count(),0);
+  assert.equal(await ap.locator('#potts-rm-detail, #potts-rm-multi, #potts-rm-connected').count(),0);
+  await ap.locator('.potts-rm-photo-panel').getByRole('link',{name:'Clear photo'}).waitFor({state:'visible'});
+ }
+ await openChart(ap,{p1:'I1',p2:'I2',scope:'all'});
+ assert.match(await ap.locator('.potts-rm-table').innerText(),/SyntheticSister/);
  await openChart(ap,{media:'M3',scope:'all'});
  assert.equal(await ap.locator('.potts-rm-photo-person').count(),3);
  assert.match(await ap.locator('body').innerText(),/HiddenIndividualToken/);
