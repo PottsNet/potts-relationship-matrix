@@ -1,6 +1,6 @@
 # Potts Relationship Matrix
 
-**Version 0.1.0:** first regular release for webtrees 2.2, with viewer-specific relationship, identity, photo-link and historical-event privacy checks.
+**Version 0.2.0:** direct photo relationship actions on record pages, with viewer-specific relationship, identity, photo-link and historical-event privacy checks.
 
 Potts Relationship Matrix is a custom module for webtrees 2.2.x that explores multiple relationships between a selected group of people.
 
@@ -81,7 +81,9 @@ Two unrelated ancestral branches can appear in the same graph and meet at a marr
 
 ## Relationships in a photo
 
-Choose a media object in the **Relationships in a photo** panel. The module asks webtrees for the visible individuals explicitly linked to that media record and uses those people as the relationship group.
+Choose a media object in the **Relationships in a photo** panel, or select **Show relationships in photo** on a media record or beside an eligible displayed photograph on an individual's page. These shortcuts appear only when the current viewer has chart access and at least two visibly and explicitly linked people can be compared. On an individual's page, the displayed image's own media record is used, and the current individual is the reference person. The shortcuts open the connected view with all visible family links selected; the relationship mode remains adjustable.
+
+The module asks webtrees for the visible individuals explicitly linked to that media record and uses those people as the relationship group. The shortcuts use the native page-footer extension point and image anchors; themes that do not expose compatible page markup may omit a shortcut. The chart's media selector remains available.
 
 This feature is evidence-driven. It does **not** identify people from faces, filenames, captions or notes. A person must already be linked to the media record in webtrees.
 
@@ -144,7 +146,7 @@ Review privacy behaviour on your own tree while signed out and using representat
 
 Current regular version: `0.1.0`.
 
-The shared-ancestry and connected graphs currently choose the closest visible route needed for the requested view. Historical event links currently depend on explicit GEDCOM event-association data. Photo mode is currently launched from within Potts Relationship Matrix; a direct action from media pages is planned after live-tree testing. More complex alternate-route selection, performance caching, relationship/kinship coefficients remain planned follow-up work.
+The shared-ancestry and connected graphs currently choose the closest visible route needed for the requested view. Historical event links currently depend on explicit GEDCOM event-association data. More complex alternate-route selection, performance caching, relationship/kinship coefficients remain planned follow-up work.
 
 ## Support
 

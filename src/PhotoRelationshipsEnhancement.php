@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Media;
+use Fisharebest\Webtrees\MediaFile;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\LinkedRecordService;
 use Fisharebest\Webtrees\Tree;
@@ -51,22 +53,8 @@ final class PottsRelationshipMatrixPhotoEnhancement
             ];
         }
 
-        $people = [];
-        $seen = [];
-
-        foreach ($this->linked_record_service->linkedIndividuals($media) as $individual) {
-            if (!$individual instanceof Individual || !PottsRelationshipMatrixPrivacy::mediaLink($individual, $media) || isset($seen[$individual->xref()])) {
-                continue;
-            }
-
-            $people[] = $individual;
-            $seen[$individual->xref()] = true;
-        }
-
-        // Always normalise the list to zero-based numeric keys. More importantly,
-        // do not assume a first person exists: a perfectly valid media record can
-        // have no visible linked individuals for the current visitor.
-        $people = array_values($people);
+        $people = $this->visiblePeople($media);
+        $seen = array_fill_keys(array_map(static fn (Individual $person): string => $person->xref(), $people), true);
         $total_count = count($people);
         $reference_xref = trim($reference_xref);
 
@@ -103,6 +91,170 @@ final class PottsRelationshipMatrixPhotoEnhancement
             'truncated' => $truncated,
             'reference_xref' => $reference_xref,
         ];
+    }
+
+    /** @return list<Individual> */
+    private function visiblePeople(Media $media): array
+    {
+        if (!$media->canShow()) {
+            return [];
+        }
+
+        $people = [];
+        foreach ($this->linked_record_service->linkedIndividuals($media) as $individual) {
+            if ($individual instanceof Individual && PottsRelationshipMatrixPrivacy::mediaLink($individual, $media)) {
+                $people[$individual->xref()] = $individual;
+            }
+        }
+
+        return array_values($people);
+    }
+
+    /** @return list<MediaFile> */
+    private function visibleImages(Media $media): array
+    {
+        if (!$media->canShow()) {
+            return [];
+        }
+
+        $level = Auth::accessLevel($media->tree());
+        $images = [];
+        foreach ($media->facts(['FILE'], false, $level, true) as $fact) {
+            if (PottsRelationshipMatrixPrivacy::hasRestrictedNestedData($fact->gedcom(), $level)) {
+                continue;
+            }
+
+            $file = new MediaFile($fact->gedcom(), $media);
+            if ($file->isImage()) {
+                $images[] = $file;
+            }
+        }
+
+        return $images;
+    }
+
+    /**
+     * @param callable(Individual,Media):string $chart_url
+     */
+    public function mediaPageAction(Media $media, callable $chart_url): string
+    {
+        if ($this->visibleImages($media) === []) {
+            return '';
+        }
+
+        $people = $this->visiblePeople($media);
+        if (count($people) < 2) {
+            return '';
+        }
+
+        return $this->actionScript('media', [['chart' => $chart_url($people[0], $media)]]);
+    }
+
+    /**
+     * Match only the actual image file webtrees displays in the individual's
+     * header. Every action is checked against the current viewer's explicit
+     * photo links; no captions, filenames or positions are used as identifiers.
+     *
+     * @param callable(Individual,Media):string $chart_url
+     */
+    public function individualPageActions(Individual $individual, callable $chart_url): string
+    {
+        if (!PottsRelationshipMatrixPrivacy::individual($individual)) {
+            return '';
+        }
+
+        $actions = [];
+        $seen = [];
+        $level = Auth::accessLevel($individual->tree());
+        foreach ($individual->facts(['OBJE'], false, $level, true) as $fact) {
+            if (PottsRelationshipMatrixPrivacy::hasRestrictedNestedData($fact->gedcom(), $level)) {
+                continue;
+            }
+
+            $media = $fact->target();
+            if (!$media instanceof Media || !$media->canShow() || isset($seen[$media->xref()])) {
+                continue;
+            }
+            $seen[$media->xref()] = true;
+
+            // This is the same first image selected by webtrees' IndividualPage.
+            $file = $media->firstImageFile();
+            if (!$file instanceof MediaFile) {
+                continue;
+            }
+
+            $visible_file_ids = array_map(static fn (MediaFile $image): string => $image->factId(), $this->visibleImages($media));
+            if (!in_array($file->factId(), $visible_file_ids, true)) {
+                continue;
+            }
+
+            $people = $this->visiblePeople($media);
+            if (count($people) < 2 || !in_array($individual->xref(), array_map(static fn (Individual $person): string => $person->xref(), $people), true)) {
+                continue;
+            }
+
+            $actions[] = [
+                'image' => $file->downloadUrl('inline'),
+                'chart' => $chart_url($individual, $media),
+            ];
+        }
+
+        return $actions === [] ? '' : $this->actionScript('individual', $actions);
+    }
+
+    /**
+     * The footer is rendered after the main record content. Move an ordinary
+     * anchor into the relevant native page location; no theme override or
+     * lightbox interception. If a theme does not expose the expected image
+     * anchor, omit the action rather than attach it to the wrong photograph.
+     *
+     * @param list<array<string,string>> $actions
+     */
+    private function actionScript(string $mode, array $actions): string
+    {
+        $data = json_encode([
+            'mode' => $mode,
+            'actions' => $actions,
+            'label' => I18N::translate('Show relationships in photo'),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+
+        return '<script>(function(data){"use strict";' . <<<'JS'
+
+const main=document.querySelector('main');
+if(!main)return;
+function actionLink(action){
+    const row=document.createElement('div');
+    row.className='potts-rm-photo-entry text-center d-print-none';
+    const link=document.createElement('a');
+    link.className='potts-rm-photo-action btn btn-sm btn-outline-primary';
+    link.href=action.chart;
+    link.rel='nofollow';
+    link.textContent=data.label;
+    row.appendChild(link);
+    return row;
+}
+if(data.mode==='media'){
+    const content=main.querySelector('.wt-page-content');
+    if(!content||main.querySelector('.potts-rm-photo-entry'))return;
+    const row=actionLink(data.actions[0]);
+    row.classList.add('mb-3');
+    content.before(row);
+    return;
+}
+const actions=new Map(data.actions.map(action=>[new URL(action.image,document.baseURI).href,action]));
+for(const imageLink of main.querySelectorAll('a.gallery[type^="image"]')){
+    // Native individual header thumbnails (also used within the Potts Modern
+    // photo panel). Exclude ordinary album and event thumbnails.
+    if(!imageLink.querySelector('img.img-thumbnail.img-fluid.w-100'))continue;
+    const action=actions.get(imageLink.href);
+    if(!action||imageLink.nextElementSibling?.classList.contains('potts-rm-photo-entry'))continue;
+    const row=actionLink(action);
+    row.classList.add('mt-2','position-relative');
+    row.style.zIndex='2';
+    imageLink.after(row);
+}
+JS
+            . '})(' . $data . ');</script>';
     }
 
     /**

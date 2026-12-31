@@ -16,8 +16,8 @@ const cli=(...args)=>execFileSync('php',[path.join(root,'index.php'),...args],{c
 const sql=(script,...args)=>execFileSync('python3',['-c',script,path.join(root,'data/matrix_fixture.sqlite'),...args],{encoding:'utf8'});
 const fixture=[
 '0 HEAD','1 SOUR MatrixFixture','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8',
-'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M4@',
-'0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@',
+'0 @I1@ INDI','1 NAME SyntheticBrother /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1850','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M4@','1 OBJE @M5@','1 OBJE @M6@',
+'0 @I2@ INDI','1 NAME SyntheticSister /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1852','1 DEAT Y','1 FAMC @F1@','1 OBJE @M2@','1 OBJE @M3@','1 OBJE @M5@','1 OBJE @M6@',
 '0 @I3@ INDI','1 NAME SyntheticFather /Example/','1 SEX M','1 BIRT','2 DATE 1 JAN 1820','1 DEAT Y','1 FAMS @F1@',
 '0 @I4@ INDI','1 NAME SyntheticMother /Example/','1 SEX F','1 BIRT','2 DATE 1 JAN 1822','1 DEAT Y','1 FAMS @F1@',
 '0 @I5@ INDI','1 NAME HiddenIndividualToken /Example/','1 SEX M','1 DEAT Y','1 RESN privacy','1 OBJE @M3@',
@@ -34,6 +34,8 @@ const fixture=[
 '0 @M2@ OBJE','1 FILE linked-synthetic-photo.jpg','2 FORM jpg','2 TITL LinkedSyntheticPhoto',
 '0 @M3@ OBJE','1 FILE mixed-synthetic-photo.jpg','2 FORM jpg','2 TITL MixedSyntheticPhoto',
 '0 @M4@ OBJE','1 FILE restricted-link-synthetic-photo.jpg','2 FORM jpg','2 TITL RestrictedAssociationPhoto',
+'0 @M5@ OBJE','1 FILE private-synthetic-photo.jpg','2 FORM jpg','2 TITL PrivateSyntheticPhoto','1 RESN privacy',
+'0 @M6@ OBJE','1 FILE synthetic-document.pdf','2 FORM pdf','2 TITL SyntheticDocument',
 '0 TRLR',''].join('\n');
 const browser=await chromium.launch({headless:true});
 const context=async()=>{
@@ -45,6 +47,23 @@ async function openChart(page,params){
  const res=await page.goto(chart(params),{waitUntil:'domcontentloaded',timeout:90000});
  assert.ok(res?.ok(),'Chart request failed: '+res?.status()+' '+(await page.locator('body').innerText()).slice(0,700));
  await page.locator('.potts-rm-page').waitFor({state:'attached',timeout:30000});
+}
+const mediaPage=(id,slug)=>route('/tree/matrix-fixture/media/'+id+'/'+slug);
+const individualPage=(id,slug)=>route('/tree/matrix-fixture/individual/'+id+'/'+slug);
+const photoAction='.potts-rm-photo-action';
+const mediaFromHref=(href,page)=>new URL(href,page.url()).searchParams.get('media');
+async function openRecord(page,url){
+ const response=await page.goto(url,{waitUntil:'domcontentloaded'});
+ assert.ok(response?.ok(),'Record request failed: '+response?.status()+' '+(await page.locator('body').innerText()).slice(0,700));
+}
+async function assertMediaActions(page,id,slug,expected){
+ await openRecord(page,mediaPage(id,slug));
+ assert.equal(await page.locator(photoAction).count(),expected,'Media action count for '+id);
+ if(expected){
+  const link=page.locator(photoAction);
+  assert.equal(mediaFromHref(await link.getAttribute('href'),page),id);
+  await link.waitFor({state:'visible'});
+ }
 }
 try{
  const setup=await admin.request.post(index,{form:{
@@ -70,11 +89,67 @@ with sqlite3.connect(sys.argv[1]) as db:
 `,roleHash);
  const ged=path.join(process.env.RUNNER_TEMP,'matrix-fixture.ged');fs.writeFileSync(ged,fixture);cli('tree-import','matrix-fixture',ged);
  guest=await context();const gp=await guest.newPage();
- await gp.goto(route('/tree/matrix-fixture/individual/I1/SyntheticBrother-Example'),{waitUntil:'domcontentloaded'});
+ // Create actual image files for the synthetic media records.
+ const mediaFolder=sql("import sqlite3,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n print(db.execute(\"SELECT media_folder FROM wt_gedcom WHERE gedcom_name='matrix-fixture'\").fetchone()[0])").trim();
+ const mediaDirectory=path.join(root,'data',mediaFolder);
+ fs.mkdirSync(mediaDirectory,{recursive:true});
+ for(const name of ['empty','linked','mixed','restricted-link','private']){
+  execFileSync('php',['-r','$im=imagecreatetruecolor(48,36); imagefill($im,0,0,imagecolorallocate($im,50,120,160)); imagejpeg($im,$argv[1]);',path.join(mediaDirectory,name+'-synthetic-photo.jpg')]);
+ }
+ await openRecord(gp,individualPage('I1','SyntheticBrother-Example'));
  const chartLink=gp.locator('a[href*="potts-relationship-matrix"]').filter({hasText:/Relationship Matrix/i}).first();
  await chartLink.waitFor({state:'attached',timeout:30000});
  chartBase=new URL(await chartLink.getAttribute('href'),gp.url()).href;
  console.log('Chart route discovered from webtrees menu:',chartBase);
+ // The individual's carousel has a distinct action only for each eligible
+ // image. A hidden media record, a single visible association and a document
+ // are never given actions; the active image is the actual target.
+ const individualLinks=gp.locator('#individual-images '+photoAction);
+ assert.equal(await individualLinks.count(),2);
+ const linkedIds=(await individualLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')))).sort();
+ assert.deepEqual(linkedIds,['M2','M3']);
+ for(const link of await individualLinks.all()){
+  assert.equal(new URL(await link.getAttribute('href'),gp.url()).searchParams.get('photo_ref'),'I1');
+ }
+ const activeAction=gp.locator('#individual-images .carousel-item.active '+photoAction);
+ await activeAction.waitFor({state:'visible'});
+ const activeMedia=mediaFromHref(await activeAction.getAttribute('href'),gp);
+ assert.ok(['M2','M3'].includes(activeMedia));
+ await activeAction.click();
+ await gp.locator('.potts-rm-photo-panel').waitFor({state:'visible'});
+ assert.equal(new URL(gp.url()).searchParams.get('media'),activeMedia);
+ assert.equal(await gp.locator('#potts-rm-photo-reference').inputValue(),'I1');
+ assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
+ // Opening the other person's page uses that person as the reference.
+ await openRecord(gp,individualPage('I2','SyntheticSister-Example'));
+ const sisterLinks=gp.locator('#individual-images '+photoAction);
+ assert.equal(await sisterLinks.count(),2);
+ for(const link of await sisterLinks.all()){
+  assert.equal(new URL(await link.getAttribute('href'),gp.url()).searchParams.get('photo_ref'),'I2');
+ }
+ // Media record entry point opens the same existing photo mode.
+ await assertMediaActions(gp,'M2','LinkedSyntheticPhoto',1);
+ await gp.locator(photoAction).click();
+ await gp.locator('.potts-rm-photo-panel').waitFor({state:'visible'});
+ assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
+ assert.equal(new URL(gp.url()).searchParams.get('media'),'M2');
+ await assertMediaActions(gp,'M3','MixedSyntheticPhoto',1);
+ await gp.locator(photoAction).click();
+ await gp.locator('.potts-rm-photo-panel').waitFor({state:'visible'});
+ assert.equal(await gp.locator('.potts-rm-photo-person').count(),2);
+ assert.doesNotMatch(await gp.locator('.potts-rm-photo-panel').innerText(),/HiddenIndividualToken/);
+ await assertMediaActions(gp,'M1','EmptySyntheticPhoto',0);
+ await assertMediaActions(gp,'M4','RestrictedAssociationPhoto',0);
+ await assertMediaActions(gp,'M6','SyntheticDocument',0);
+ // Disallow the chart for guests without changing record visibility.
+ const setChartAccess=(level)=>sql("import sqlite3,sys\nwith sqlite3.connect(sys.argv[1]) as db:\n db.execute(\"UPDATE wt_module_privacy SET access_level=? WHERE module_name=? AND interface=?\",(int(sys.argv[3]),sys.argv[2],chr(92).join(['Fisharebest','Webtrees','Module','ModuleChartInterface'])))",moduleName,String(level));
+ setChartAccess(1);
+ try{
+  await assertMediaActions(gp,'M2','LinkedSyntheticPhoto',0);
+  await openRecord(gp,individualPage('I1','SyntheticBrother-Example'));
+  assert.equal(await gp.locator(photoAction).count(),0);
+  assert.doesNotMatch(await gp.content(),/potts-rm-photo-entry/);
+ }finally{setChartAccess(2);}
  await openChart(gp,{p1:'I1',p2:'I2',scope:'blood',pair:'0-1'});
  assert.match(await gp.locator('.potts-rm-table').innerText(),/SyntheticBrother/);
  assert.match(await gp.locator('.potts-rm-table').innerText(),/SyntheticSister/);
@@ -127,6 +202,12 @@ with sqlite3.connect(sys.argv[1]) as db:
   await rp.locator('input[name=password]').fill(rolePassword);
   await rp.locator('form').filter({has:rp.locator('input[name=password]')}).locator('button[type=submit]').first().click();
   await rp.locator('input[name=password]').waitFor({state:'detached'});
+  await assertMediaActions(rp,'M2','LinkedSyntheticPhoto',1);
+  await assertMediaActions(rp,'M4','RestrictedAssociationPhoto',0);
+  await openRecord(rp,individualPage('I1','SyntheticBrother-Example'));
+  assert.ok((await rp.locator(photoAction).count())>=2);
+  const roleMediaIds=await rp.locator(photoAction).evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')));
+  assert.ok(!roleMediaIds.includes('M4'));
   await openChart(rp,{p1:'I1',p2:'I2',scope:'all',connected:'1'});
   assert.match(await rp.locator('.potts-rm-table').innerText(),/sister|brother/i);
   assert.match(await rp.content(),/PublicAssociationToken/);
@@ -150,6 +231,10 @@ with sqlite3.connect(sys.argv[1]) as db:
   await ap.locator('input[name=password]').fill('fixture-only-password-29');
   await ap.locator('form').filter({has:ap.locator('input[name=password]')}).locator('button[type=submit]').first().click();
  }
+ await assertMediaActions(ap,'M4','RestrictedAssociationPhoto',1);
+ await openRecord(ap,individualPage('I1','SyntheticBrother-Example'));
+ const adminMediaIds=await ap.locator(photoAction).evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')));
+ assert.ok(adminMediaIds.includes('M4'));
  await openChart(ap,{p1:'I1',p2:'I2',scope:'all',connected:'1'});
  assert.match(await ap.content(),/PublicAssociationToken/);
  assert.match(await ap.content(),/HiddenAssociationToken/);
@@ -183,5 +268,5 @@ with sqlite3.connect(sys.argv[1]) as db:
  await openChart(ap,{media:'M4',scope:'all'});
  assert.equal(await ap.locator('.potts-rm-photo-person').count(),2);
  assert.match(await ap.locator('.potts-rm-page').innerText(),/RestrictedPhotoAssociation/);
- console.log('PASS real webtrees matrix, pair chart, linked photo, empty photo, restricted names, reciprocal relationship links and guest/member/editor/admin access, shared ancestry and historical associations');
+ console.log('PASS real webtrees matrix, photo record actions, carousel image actions, chart access, pair chart, linked photo, empty photo, restricted names, reciprocal relationship links and guest/member/editor/admin access, shared ancestry and historical associations');
 }finally{for(const ctx of roleContexts)await ctx.close();await guest?.close();await admin.close();await browser.close();}

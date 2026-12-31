@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Add privacy-aware direct photo relationship actions on media record pages and beside eligible individual header photographs.
+- Preserve the displayed media object and the individual's reference person when opening the connected view.
+- Prevent empty or unavailable photo selections from falling back to stale manual selections or graphs.
+- Expand browser coverage for direct actions, multiple images, restricted associations and chart access.
+
 ## 0.1.0
 
 - First regular release, tested on webtrees 2.2.7 and 2.2.8.
