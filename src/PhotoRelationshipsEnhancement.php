@@ -220,6 +220,7 @@ final class PottsRelationshipMatrixPhotoEnhancement
 
         return '<script>(function(data){"use strict";' . <<<'JS'
 
+function mount(){
 const main=document.querySelector('main');
 if(!main)return;
 function actionLink(action){
@@ -253,6 +254,15 @@ for(const imageLink of main.querySelectorAll('a.gallery[type^="image"]')){
     row.style.zIndex='2';
     imageLink.after(row);
 }
+}
+if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',mount,{once:true});
+}else{
+    mount();
+}
+// Recheck after the native page has completed its initialisation. Mounting
+// is idempotent, including on a restored page.
+window.addEventListener('pageshow',mount,{once:true});
 JS
             . '})(' . $data . ');</script>';
     }

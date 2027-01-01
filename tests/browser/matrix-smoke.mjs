@@ -56,15 +56,16 @@ const mediaFromHref=(href,page)=>new URL(href,page.url()).searchParams.get('medi
 async function openRecord(page,url){
  const response=await page.goto(url,{waitUntil:'domcontentloaded'});
  assert.ok(response?.ok(),'Record request failed: '+response?.status()+' '+(await page.locator('body').innerText()).slice(0,700));
+ await page.waitForLoadState('load');
 }
 async function assertMediaActions(page,id,slug,expected){
  await openRecord(page,mediaPage(id,slug));
- assert.equal(await page.locator(photoAction).count(),expected,'Media action count for '+id);
  if(expected){
   const link=page.locator(photoAction);
+  await link.waitFor({state:'visible',timeout:30000});
   assert.equal(mediaFromHref(await link.getAttribute('href'),page),id);
-  await link.waitFor({state:'visible'});
  }
+ assert.equal(await page.locator(photoAction).count(),expected,'Media action count for '+id);
 }
 try{
  const setup=await admin.request.post(index,{form:{
@@ -106,6 +107,9 @@ with sqlite3.connect(sys.argv[1]) as db:
  // image. A hidden media record, a single visible association and a document
  // are never given actions; the active image is the actual target.
  const individualLinks=gp.locator('#individual-images '+photoAction);
+ // First-visit native initialisation may reload the record page. Wait for
+ // both actions to attach instead of taking an immediate transient count.
+ await individualLinks.nth(1).waitFor({state:'attached',timeout:30000});
  assert.equal(await individualLinks.count(),2);
  const linkedIds=(await individualLinks.evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')))).sort();
  assert.deepEqual(linkedIds,['M2','M7']);
@@ -124,6 +128,7 @@ with sqlite3.connect(sys.argv[1]) as db:
  // Opening the other person's page uses that person as the reference.
  await openRecord(gp,individualPage('I2','SyntheticSister-Example'));
  const sisterLinks=gp.locator('#individual-images '+photoAction);
+ await sisterLinks.nth(1).waitFor({state:'attached',timeout:30000});
  assert.equal(await sisterLinks.count(),2);
  for(const link of await sisterLinks.all()){
   assert.equal(new URL(await link.getAttribute('href'),gp.url()).searchParams.get('photo_ref'),'I2');
@@ -213,6 +218,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await assertMediaActions(rp,'M2','LinkedSyntheticPhoto',1);
   await assertMediaActions(rp,'M4','RestrictedAssociationPhoto',0);
   await openRecord(rp,individualPage('I1','SyntheticBrother-Example'));
+  await rp.locator(photoAction).nth(1).waitFor({state:'attached',timeout:30000});
   assert.ok((await rp.locator(photoAction).count())>=2);
   const roleMediaIds=await rp.locator(photoAction).evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')));
   assert.ok(!roleMediaIds.includes('M4'));
@@ -241,6 +247,7 @@ with sqlite3.connect(sys.argv[1]) as db:
  }
  await assertMediaActions(ap,'M4','RestrictedAssociationPhoto',1);
  await openRecord(ap,individualPage('I1','SyntheticBrother-Example'));
+ await ap.locator(photoAction+'[href*="media=M4"]').waitFor({state:'attached',timeout:30000});
  const adminMediaIds=await ap.locator(photoAction).evaluateAll(links=>links.map(a=>new URL(a.href).searchParams.get('media')));
  assert.ok(adminMediaIds.includes('M4'));
  await openChart(ap,{p1:'I1',p2:'I2',scope:'all',connected:'1'});
