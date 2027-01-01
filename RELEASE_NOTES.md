@@ -1,13 +1,11 @@
-# Potts Relationship Matrix 0.2.0
+# Potts Relationship Matrix 0.2.1
 
-For webtrees 2.2.7 and 2.2.8 (PHP 8.3 or later).
+Maintenance release for webtrees 2.2.7, 2.2.8 and 2.2.9 (PHP 8.3 or later).
 
-- Open **Show relationships in photo** directly from eligible media record pages and individual header photographs. The existing chart opens with the selected photo and reference person, including visible family links.
-- On pages containing multiple photographs, the action identifies the actual image's media record instead of inferring it from a name or caption.
-- Respect the configured chart access level and current viewer's explicit media associations. The action is omitted when fewer than two eligible people can be compared.
-- Prevent empty, unavailable or privacy-filtered photo selections from displaying stale manual selections or unrelated graphs.
+- Fix the installation error reported on webtrees 2.2.9: ineffective global function imports in the relationship engine emitted an unnecessary PHP warning that could be promoted to an exception by webtrees.
+- Add strict module-loading regression coverage with warnings treated as exceptions and extend the real-webtrees browser checks to 2.2.9.
+- Preserve the existing matrix, graph, photo relationship and privacy behaviour. No database or tree record changes are required.
 
-The shortcuts use the native webtrees footer extension point and compatible page markup. If a custom theme does not provide that markup, the chart's existing media selector remains available. Photo mode supports up to 16 visible linked people; manual selection supports eight. Back up before upgrading and review privacy on your own tree.
+Thanks to Jefferson49 for reporting the issue.
 
-Install the single ZIP in `modules_v4/potts-relationship-matrix` or upgrade via Custom Module Manager.
-
+Back up before upgrading. Install the single release ZIP in `modules_v4/potts-relationship-matrix` or upgrade through Custom Module Manager when available.

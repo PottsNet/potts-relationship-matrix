@@ -28,29 +28,6 @@ use Fisharebest\Webtrees\View;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
-use function array_filter;
-use function array_intersect;
-use function array_keys;
-use function array_map;
-use function array_merge;
-use function array_reverse;
-use function array_slice;
-use function array_unique;
-use function array_values;
-use function count;
-use function http_build_query;
-use function implode;
-use function in_array;
-use function is_array;
-use function is_string;
-use function max;
-use function min;
-use function preg_match;
-use function route;
-use function sort;
-use function strip_tags;
-use function trim;
-
 return new class extends AbstractModule implements ModuleCustomInterface, ModuleChartInterface {
     use ModuleCustomTrait;
     use ModuleChartTrait;
