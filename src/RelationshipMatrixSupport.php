@@ -7,7 +7,6 @@ use Fisharebest\Webtrees\Individual;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\View;
-use ReflectionMethod;
 
 final class PottsRelationshipMatrixSupport
 {
