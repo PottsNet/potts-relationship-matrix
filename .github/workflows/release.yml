@@ -41,17 +41,17 @@ jobs:
         run: |
           set -euo pipefail
           while IFS= read -r -d '' file; do php -l "$file"; done < <(find . -type f \( -name '*.php' -o -name '*.phtml' \) -print0)
-      - name: Load and test against official webtrees 2.2.7 and 2.2.8
+      - name: Load and test against official webtrees 2.2.7, 2.2.8 and 2.2.9
         shell: bash
         run: |
           set -euo pipefail
-          for test_version in 2.2.7 2.2.8; do
+          for test_version in 2.2.7 2.2.8 2.2.9; do
             (
               export RUNNER_TEMP="$RUNNER_TEMP/webtrees-$test_version"
               mkdir -p "$RUNNER_TEMP"
               curl --fail --show-error --silent --location --retry 3 https://github.com/fisharebest/webtrees/releases/download/${test_version}/webtrees-${test_version}.zip -o "$RUNNER_TEMP/webtrees.zip"
               unzip -q "$RUNNER_TEMP/webtrees.zip" -d "$RUNNER_TEMP/webtrees-release"
-              php -r 'require getenv("RUNNER_TEMP") . "/webtrees-release/webtrees/vendor/autoload.php"; $module = require "module.php"; if (!$module instanceof \Fisharebest\Webtrees\Module\ModuleCustomInterface || !$module instanceof \Fisharebest\Webtrees\Module\ModuleChartInterface) { throw new \RuntimeException("Module failed to load"); } $expected = json_decode(file_get_contents(".github/release-request.json"), true, 512, JSON_THROW_ON_ERROR)["version"]; if ($module->customModuleVersion() !== $expected) { throw new \RuntimeException("Version mismatch"); } echo "webtrees loaded module " . $expected . PHP_EOL;'
+              php tests/module-load.php "$RUNNER_TEMP/webtrees-release/webtrees/vendor/autoload.php"
               php tests/release-regression.php
             )
           done

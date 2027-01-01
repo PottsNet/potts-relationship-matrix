@@ -1,6 +1,6 @@
 # Potts Relationship Matrix
 
-**Version 0.2.0:** direct photo relationship actions on record pages, with viewer-specific relationship, identity, photo-link and historical-event privacy checks.
+**Version 0.2.1:** fixes a module-loading warning that can prevent installation on webtrees 2.2.9. Retains direct photo relationship actions and viewer-specific privacy checks.
 
 Potts Relationship Matrix is a custom module for webtrees 2.2.x that explores multiple relationships between a selected group of people.
 
@@ -116,7 +116,7 @@ This does **not** create or imply a blood or marriage relationship. Historical l
 
 ## Requirements
 
-- webtrees 2.2.x (automated tests on 2.2.7 and 2.2.8)
+- webtrees 2.2.x (automated tests on 2.2.7, 2.2.8 and 2.2.9)
 - PHP 8.3 or later
 
 ## Installation
@@ -130,7 +130,7 @@ Back up any existing installation before upgrading.
 
 The chart can be opened directly from the Charts menu. If no individual XREF is supplied in the route, the module uses webtrees' significant/default individual for the current user and tree.
 
-Each regular release provides a single installation ZIP, with its SHA-256 checksum in the release notes. Automated browser tests exercise the main matrix, connected and photo workflows on official webtrees 2.2.7 and 2.2.8 installations.
+Each regular release provides a single installation ZIP, with its SHA-256 checksum in the release notes. Automated browser tests exercise the main matrix, connected and photo workflows on official webtrees 2.2.7, 2.2.8 and 2.2.9 installations.
 
 ## Privacy
 
@@ -144,7 +144,7 @@ Review privacy behaviour on your own tree while signed out and using representat
 
 ## Status
 
-Current regular version: `0.1.0`.
+Current regular version: `0.2.1`.
 
 The shared-ancestry and connected graphs currently choose the closest visible route needed for the requested view. Historical event links currently depend on explicit GEDCOM event-association data. More complex alternate-route selection, performance caching, relationship/kinship coefficients remain planned follow-up work.
 

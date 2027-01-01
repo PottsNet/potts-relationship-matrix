@@ -48,7 +48,7 @@ return new class($core, $support, $top_down, $connected, $connected_top_down, $p
     use ModuleChartTrait;
     use ModuleFooterTrait;
 
-    private const VERSION = '0.2.0';
+    private const VERSION = '0.2.1';
     private const GITHUB_REPO_URL = 'https://github.com/PottsNet/potts-relationship-matrix';
     private const LATEST_VERSION_URL = 'https://raw.githubusercontent.com/PottsNet/potts-relationship-matrix/main/latest-version.txt';
 

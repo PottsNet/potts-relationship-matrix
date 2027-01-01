@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Fix a module-loading error reported on webtrees 2.2.9 by removing ineffective global-namespace function imports.
+- Test module loading with PHP warnings promoted to exceptions and extend real webtrees browser coverage to 2.2.9.
+- No changes to relationship calculations, record visibility or photo-selection behaviour.
+
 ## 0.2.0
 
 - Add privacy-aware direct photo relationship actions on media record pages and beside eligible individual header photographs.
